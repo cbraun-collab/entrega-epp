@@ -321,7 +321,10 @@
       <div class="header-title">Entrega EPP</div>
       <div class="header-sub">SENERCOM Limitada</div>
     </div>
-    <button onclick="forzarActualizacion()" title="Limpiar caché y actualizar" style="background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);color:white;border-radius:7px;padding:6px 10px;font-size:12px;cursor:pointer;">🔄</button>
+    <div style="display:flex;gap:6px;">
+      <button onclick="abrirInfoLegal()" title="Procedimiento de uso y protección de datos" style="background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);color:white;border-radius:7px;padding:6px 10px;font-size:12px;cursor:pointer;">ℹ️</button>
+      <button onclick="forzarActualizacion()" title="Limpiar caché y actualizar" style="background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);color:white;border-radius:7px;padding:6px 10px;font-size:12px;cursor:pointer;">🔄</button>
+    </div>
   </header>
 
   <nav class="stepper" id="stepper">
@@ -417,7 +420,7 @@
     <div class="section" id="paso2">
       <div class="card">
         <div class="card-title" data-icon="✍️">Recibí conforme</div>
-        <div class="info-box">El trabajador declara haber recibido los elementos marcados y firma de conformidad (Art. 68, Ley N° 16.744).</div>
+        <div class="info-box" style="line-height:1.6;">El trabajador declara recibir en forma gratuita y a entera conformidad los Equipos de Protección Personal (EPP) detallados en este documento, en perfecto estado de conservación y funcionamiento, habiendo sido debidamente capacitado en su correcto uso, ajuste, mantenimiento, limitaciones y almacenamiento obligatorio, comprometiéndose por tanto a mantenerlos en buen estado de conservación y aptos para su uso. Asimismo, en conformidad a la Ley N° 19.628 y sus modificaciones (Ley N° 21.683), el trabajador autoriza el tratamiento de sus datos personales recopilados en este registro, los cuales serán utilizados exclusivamente para dar cumplimiento a las obligaciones legales del empleador en materia de Prevención de Riesgos Laborales (DS N° 44 y Ley N° 16.744) y para ser presentados ante organismos fiscalizadores competentes. El empleador garantiza la confidencialidad de la información, el resguardo de la firma y el ejercicio de los derechos de acceso, rectificación, cancelación y oposición a través del canal dispuesto por la empresa.</div>
         <div class="firma-container" id="fc-firma">
           <canvas id="canvas-firma" height="180"></canvas>
           <div class="firma-label" id="firma-label">Firme aquí con el dedo</div>
@@ -460,6 +463,42 @@
 
   </div><!-- /main -->
 
+  <footer style="max-width:900px;margin:0 auto;padding:14px 16px 26px;text-align:center;">
+    <p style="font-size:10.5px;line-height:1.5;color:#4a6068;">
+      Los datos personales ingresados en este formulario se tratan conforme a la Ley N° 19.628 y sus modificaciones (Ley N° 21.683) sobre Protección de la Vida Privada,
+      exclusivamente para fines de registro de entrega de EPP y respaldo documental interno de SENERCOM Limitada.
+      <button onclick="abrirInfoLegal()" style="background:none;border:none;color:#003B49;font-size:10.5px;font-weight:600;text-decoration:underline;cursor:pointer;padding:0;">Ver procedimiento de uso y detalle de tratamiento de datos</button>
+    </p>
+  </footer>
+
+  <div class="modal-overlay" id="modal-info" onclick="if(event.target===this) cerrarInfoLegal()" style="display:none;position:fixed;inset:0;background:rgba(26,36,38,0.55);z-index:500;align-items:center;justify-content:center;">
+    <div style="background:#fff;width:92%;max-width:520px;max-height:82vh;overflow-y:auto;border-radius:14px;padding:18px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h2 style="font-size:15px;color:#003B49;">ℹ️ Procedimiento de uso y protección de datos</h2>
+        <button onclick="cerrarInfoLegal()" style="background:#f5f7f8;border:none;width:28px;height:28px;border-radius:50%;font-size:15px;cursor:pointer;color:#4a6068;">✕</button>
+      </div>
+      <h3 style="font-size:12.5px;color:#003B49;text-transform:uppercase;letter-spacing:0.4px;margin:14px 0 6px;">📋 Procedimiento de uso</h3>
+      <ol style="padding-left:18px;font-size:13px;line-height:1.55;color:#1a2426;">
+        <li style="margin-bottom:4px;"><strong>Trabajador:</strong> nombre, RUT, cargo, fecha, tallas y observaciones.</li>
+        <li style="margin-bottom:4px;"><strong>Elementos:</strong> marque lo entregado (EPP y ropa corporativa); puede agregar ítems no listados.</li>
+        <li style="margin-bottom:4px;"><strong>Firma:</strong> el trabajador firma declarando recepción conforme (Art. 68, Ley N° 16.744).</li>
+        <li style="margin-bottom:4px;"><strong>Guardar:</strong> "Autorizar y guardar en Drive" (recomendado) o "Solo guardar PDF local" sin conexión.</li>
+      </ol>
+      <h3 style="font-size:12.5px;color:#003B49;text-transform:uppercase;letter-spacing:0.4px;margin:14px 0 6px;">💾 Dónde queda la información</h3>
+      <ul style="padding-left:18px;font-size:13px;line-height:1.55;color:#1a2426;">
+        <li style="margin-bottom:4px;"><strong>PDF de respaldo:</strong> se descarga al dispositivo y, con conexión, se sube a la carpeta de respaldo en Google Drive de SENERCOM (Entrega EPP).</li>
+        <li style="margin-bottom:4px;"><strong>Sin conexión:</strong> el PDF queda solo en el dispositivo; debe subirse a Drive manualmente después.</li>
+        <li style="margin-bottom:4px;"><strong>Borrador temporal:</strong> mientras completa el formulario, los datos se guardan de forma temporal en el navegador (localStorage) para no perder el avance, y se eliminan al finalizar o iniciar un nuevo registro.</li>
+        <li style="margin-bottom:4px;"><strong>Sin servidor propio:</strong> no hay base de datos central; el único respaldo formal es el PDF en Drive.</li>
+      </ul>
+      <h3 style="font-size:12.5px;color:#003B49;text-transform:uppercase;letter-spacing:0.4px;margin:14px 0 6px;">🔒 Tratamiento de datos personales (Ley N° 19.628 y N° 21.683)</h3>
+      <p style="font-size:13px;line-height:1.55;color:#1a2426;">El trabajador declara recibir en forma gratuita y a entera conformidad los EPP detallados en el registro, en perfecto estado de conservación y funcionamiento, habiendo sido debidamente capacitado en su correcto uso, ajuste, mantenimiento, limitaciones y almacenamiento obligatorio, comprometiéndose por tanto a mantenerlos en buen estado de conservación y aptos para su uso.</p>
+      <p style="font-size:13px;line-height:1.55;color:#1a2426;margin-top:6px;">En conformidad a la Ley N° 19.628 y sus modificaciones (Ley N° 21.683), el trabajador autoriza el tratamiento de sus datos personales recopilados en este registro, los cuales se utilizan exclusivamente para dar cumplimiento a las obligaciones legales del empleador en materia de Prevención de Riesgos Laborales (DS N° 44 y Ley N° 16.744) y para ser presentados ante organismos fiscalizadores competentes.</p>
+      <p style="font-size:13px;line-height:1.55;color:#1a2426;margin-top:6px;">El empleador garantiza la confidencialidad de la información, el resguardo de la firma y el ejercicio de los derechos de acceso, rectificación, cancelación y oposición a través del canal dispuesto por la empresa.</p>
+      <p style="font-size:11.5px;color:#4a6068;margin-top:6px;">Consultas: cbraun@senercom.cl</p>
+    </div>
+  </div>
+
   <div id="toast"></div>
 
   <script>
@@ -499,6 +538,12 @@
     window.addEventListener('online', () => document.body.classList.remove('offline'));
     if (!navigator.onLine) document.body.classList.add('offline');
   });
+
+  // ═══════════════════════════════════════════════════════
+  //  MODAL INFO / LPDP
+  // ═══════════════════════════════════════════════════════
+  function abrirInfoLegal() { document.getElementById('modal-info').style.display = 'flex'; }
+  function cerrarInfoLegal() { document.getElementById('modal-info').style.display = 'none'; }
 
   // ═══════════════════════════════════════════════════════
   //  NAVEGACIÓN
@@ -838,7 +883,7 @@
 
     // ── FIRMA / RECIBÍ CONFORME ──
     y += 4;
-    if (y > PH - 55) { doc.addPage(); y = 15; }
+    if (y > PH - 85) { doc.addPage(); y = 15; }
     doc.setFillColor(...AZUL);
     doc.rect(ML, y, W, 6, 'F');
     doc.setFontSize(7.5);
@@ -847,40 +892,51 @@
     doc.text('RECIBÍ CONFORME', ML + 2, y + 4.2);
     y += 7;
 
+    doc.setFontSize(6.3);
+    doc.setFont('helvetica', 'normal');
+    const declaracionEPP = 'El trabajador declara recibir en forma gratuita y a entera conformidad los Equipos de Protección Personal (EPP) detallados en este documento, en perfecto estado de conservación y funcionamiento, habiendo sido debidamente capacitado en su correcto uso, ajuste, mantenimiento, limitaciones y almacenamiento obligatorio, comprometiéndose por tanto a mantenerlos en buen estado de conservación y aptos para su uso. Asimismo, en conformidad a la Ley N° 19.628 y sus modificaciones (Ley N° 21.683), el trabajador autoriza el tratamiento de sus datos personales recopilados en este registro, los cuales serán utilizados exclusivamente para dar cumplimiento a las obligaciones legales del empleador en materia de Prevención de Riesgos Laborales (DS N° 44 y Ley N° 16.744) y para ser presentados ante organismos fiscalizadores competentes. El empleador garantiza la confidencialidad de la información, el resguardo de la firma y el ejercicio de los derechos de acceso, rectificación, cancelación y oposición a través del canal dispuesto por la empresa.';
+    const declaracionLineas = doc.splitTextToSize(declaracionEPP, W - 6);
+    const alturaTexto = declaracionLineas.length * 2.7;
+    const alturaCaja = alturaTexto + 34;
+
     doc.setFillColor(248, 250, 251);
-    doc.rect(ML, y, W, 34, 'F');
+    doc.rect(ML, y, W, alturaCaja, 'F');
     doc.setDrawColor(...BORDE);
     doc.setLineWidth(0.2);
-    doc.rect(ML, y, W, 34, 'S');
-    doc.setFontSize(7.5);
-    doc.setFont('helvetica', 'italic');
+    doc.rect(ML, y, W, alturaCaja, 'S');
     doc.setTextColor(...TEXTSEC);
-    doc.text('El trabajador declara haber recibido conforme los elementos marcados en este documento.', ML + 3, y + 6);
+    doc.text(declaracionLineas, ML + 3, y + 5);
 
+    const yFirma = y + alturaTexto + 4;
     if (firmaData) {
-      try { doc.addImage(firmaData, 'PNG', ML + (W/2) - 35, y + 8, 70, 24); } catch(e) {}
+      try { doc.addImage(firmaData, 'PNG', ML + (W/2) - 35, yFirma, 70, 24); } catch(e) {}
     }
     doc.setDrawColor(...TEXTSEC);
     doc.setLineWidth(0.2);
-    doc.line(ML + (W/2) - 35, y + 32, ML + (W/2) + 35, y + 32);
+    doc.line(ML + (W/2) - 35, yFirma + 24, ML + (W/2) + 35, yFirma + 24);
     doc.setFontSize(7);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(...TEXTO);
-    doc.text('Firma trabajador', PW / 2, y + 32 + 3.5, { align: 'center' });
-    y += 34;
+    doc.text('Firma trabajador', PW / 2, yFirma + 24 + 3.5, { align: 'center' });
+    y += alturaCaja;
 
     // ── PIE DE PÁGINA ──
     y += 4;
-    if (y > PH - 14) { doc.addPage(); y = 15; }
+    if (y > PH - 20) { doc.addPage(); y = 15; }
     doc.setFillColor(...GRIS);
-    doc.rect(ML, y, W, 10, 'F');
+    doc.rect(ML, y, W, 15, 'F');
     doc.setDrawColor(...BORDE);
     doc.setLineWidth(0.2);
-    doc.rect(ML, y, W, 10, 'S');
+    doc.rect(ML, y, W, 15, 'S');
     doc.setFontSize(6.5);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(...AZUL);
-    doc.text(`Generado: ${new Date().toLocaleString('es-CL')}  |  SENERCOM Limitada  |  FOR-ADM-010 Rev 0`, PW / 2, y + 6, { align: 'center' });
+    doc.text(`Generado: ${new Date().toLocaleString('es-CL')}  |  SENERCOM Limitada  |  FOR-ADM-010 Rev 0`, PW / 2, y + 5.5, { align: 'center' });
+    doc.setFontSize(5.8);
+    doc.setTextColor(...TEXTSEC);
+    const notaLPDP = 'Tratamiento de datos personales conforme a la Ley N° 19.628 y sus modificaciones (Ley N° 21.683). Documento de respaldo para fines de Prevención de Riesgos Laborales (DS N° 44 y Ley N° 16.744) — SENERCOM Limitada.';
+    const notaLineas = doc.splitTextToSize(notaLPDP, W - 4);
+    doc.text(notaLineas, PW / 2, y + 10, { align: 'center' });
 
     return doc;
   }
