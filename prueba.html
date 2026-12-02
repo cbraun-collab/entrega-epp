@@ -516,7 +516,7 @@
 
         <div class="card">
           <div class="card-title" data-icon="☁️">Subir a Google Drive</div>
-          <div class="info-box">Al guardar: (1) el PDF firmado va a la carpeta del trabajador «RUT - Nombre» en Drive; (2) cada elemento queda en el registro con su obra, cantidad y fecha de recambio; (3) los elementos con código de bodega se descuentan del Inventario.</div>
+          <div class="info-box">Al guardar: (1) el PDF firmado va a Drive, a la carpeta del trabajador «RUT - Nombre» y dentro de ella a la carpeta de la obra «CÓDIGO - Obra» (se crean solas); (2) cada elemento queda en el registro con su obra, cantidad y fecha de recambio; (3) los elementos con código de bodega se descuentan del Inventario.</div>
 
           <input type="hidden" id="drive-folder-id" value="1JXBoU5sgZJFF64QA2dj-K-m3QBILeM4Y"><!-- PRUEBAS -->
 
@@ -1238,7 +1238,7 @@
       </div>
       ${(avisos && avisos.length) ? '<div class="info-box" style="background:#fff3e0;border-left-color:#cf4520;">⚠️ ' + avisos.map(esc).join('<br>⚠️ ') + '</div>' : ''}
       <div class="card">
-        <div class="resumen-row"><span class="resumen-label">PDF</span><span class="resumen-valor"><a href="https://drive.google.com/file/d/${fileId}" target="_blank" rel="noopener">Abrir en Drive</a> (carpeta del trabajador)</span></div>
+        <div class="resumen-row"><span class="resumen-label">PDF</span><span class="resumen-valor"><a href="https://drive.google.com/file/d/${fileId}" target="_blank" rel="noopener">Abrir en Drive</a> (carpeta del trabajador / obra)</span></div>
         <div class="resumen-row"><span class="resumen-label">Archivo</span><span class="resumen-valor" style="font-size:12px">${nombre}</span></div>
         <div class="resumen-row"><span class="resumen-label">Copia local</span><span class="resumen-valor"><span class="badge badge-verde">✓ Descargada</span></span></div>
       </div>
@@ -1272,7 +1272,7 @@
     COMPRAS_URL: 'https://script.google.com/macros/s/AKfycby0wKlgzb6Lg93HfSMGD6eiaavq_VEwNLfWvauHTrOLj9RQZTBFnjATJO7vCEXh4Ea62Q/exec'
   };
   const SIN_OBRA = { codigo: 'SIN-OBRA', nombre: 'Oficina / bodega / sin obra asignada' };
-  let catalogo = [], trabajadores = [], entregas = [], obrasVigentes = [], inventarioMap = {};
+  let catalogo = [], trabajadores = [], entregas = [], obrasVigentes = [], inventarioMap = {}, carpetasObra = [];
   let usuarioEmail = '', conectado = false, guardando = false, CANT_PDF = {}, ID_PDF = '';
 
   const normRut = s => { const t = String(s || '').replace(/[^0-9kK]/g, '').toUpperCase(); return t.length < 2 ? t : t.slice(0, -1) + '-' + t.slice(-1); };
@@ -1324,14 +1324,16 @@
   async function cargarRegistro() {
     const R = EPP_CFG.REGISTRO_ID;
     try { const u = await gApi('https://www.googleapis.com/oauth2/v3/userinfo'); usuarioEmail = u.email || ''; } catch (e) {}
-    const [cat, trab, ent, inv] = await Promise.all([
+    const [cat, trab, ent, inv, carp] = await Promise.all([
       leer(R, 'CATALOGO_EPP!A2:F300', true), leer(R, 'TRABAJADORES!A2:G3000'), leer(R, 'ENTREGAS_EPP!A2:S30000', true),
-      leer(EPP_CFG.INVENTARIO_ID, 'INVENTARIO!A2:I3000', true).catch(() => [])
+      leer(EPP_CFG.INVENTARIO_ID, 'INVENTARIO!A2:I3000', true).catch(() => []),
+      leer(R, 'CARPETAS!A2:D5000').catch(() => [])
     ]);
     catalogo = cat.filter(r => r[0] && !/^NO/i.test(String(r[5] || 'SÍ')))
       .map(r => ({ elemento: String(r[0]).trim(), tipo: String(r[1] || 'EPP').trim(), cod: String(r[2] || '').trim().toUpperCase(), vida: Number(r[3]) || 0, talla: String(r[4] || '').trim() }));
     trabajadores = trab.map((r, i) => ({ rut: normRut(r[0]), nombre: r[1] || '', cargo: r[2] || '', tallaRopa: r[3] || '', tallaCalzado: r[4] || '', ultima: r[5] || '', carpeta: r[6] || '', fila: i + 2 })).filter(t => t.rut);
     entregas = ent.filter(r => r[0]).map(r => ({ id: r[0], fecha: String(r[1] || ''), rut: normRut(r[2]), nombre: r[3] || '', obra: r[5] || '', obraNombre: r[6] || '', elemento: r[7] || '', tipo: r[8] || '', cod: r[9] || '', cantidad: Number(r[10]) || 0, vida: Number(r[12]) || 0, recambio: String(r[13] || ''), pdf: r[17] || '' }));
+    carpetasObra = carp.filter(r => r[0] && r[3]).map(r => ({ rut: normRut(r[0]), obra: String(r[1] || '').toUpperCase(), id: r[3] }));
     inventarioMap = {};
     inv.forEach((r, i) => { const c = String(r[0] || '').trim().toUpperCase(); if (c) inventarioMap[c] = { fila: i + 2, nombre: r[1] || '', stock: (r[8] !== undefined && r[8] !== '') ? Number(r[8]) : Number(r[7] || 0) }; });
     conectado = true;
@@ -1414,8 +1416,19 @@
   }
 
   // ── Guardar: PDF en la carpeta del trabajador + registro + descuento de stock ──
-  async function crearCarpeta(nombre) {
-    const d = await gApi('https://www.googleapis.com/drive/v3/files?supportsAllDrives=true&fields=id', { method: 'POST', body: JSON.stringify({ name: nombre, mimeType: 'application/vnd.google-apps.folder', parents: [EPP_CFG.CARPETA_PDF] }) });
+  // Carpeta de la obra dentro de la carpeta del trabajador: «RUT - Nombre / CÓDIGO - Obra». Se anota en CARPETAS
+  // para que cualquier usuario de la app reutilice la misma (con el permiso drive.file no se puede buscar la de otro).
+  async function carpetaObra(rut, carpetaTrab, obra) {
+    const ya = carpetasObra.find(c => c.rut === rut && c.obra === obra.codigo.toUpperCase());
+    if (ya) return ya.id;
+    const nombre = (obra.codigo + ' - ' + obra.nombre).replace(/[\/:*?"<>|]/g, ' ').slice(0, 90).trim();
+    const id = await crearCarpeta(nombre, carpetaTrab);
+    await agregar(EPP_CFG.REGISTRO_ID, 'CARPETAS', [[rut, obra.codigo, nombre, id, hoyISO()]]);
+    carpetasObra.push({ rut: rut, obra: obra.codigo.toUpperCase(), id: id });
+    return id;
+  }
+  async function crearCarpeta(nombre, padre) {
+    const d = await gApi('https://www.googleapis.com/drive/v3/files?supportsAllDrives=true&fields=id', { method: 'POST', body: JSON.stringify({ name: nombre, mimeType: 'application/vnd.google-apps.folder', parents: [padre || EPP_CFG.CARPETA_PDF] }) });
     return d.id;
   }
   async function subirPdf(doc, carpeta, nombre) {
@@ -1470,8 +1483,10 @@
       let carpeta = t && t.carpeta;
       if (!carpeta) { mostrarEstado('loading', '📁 Creando carpeta del trabajador...', rut + ' - ' + nombre); carpeta = await crearCarpeta(rut + ' - ' + nombre); }
       const nomArch = nombreArchivo();
-      mostrarEstado('loading', '☁️ Subiendo PDF a la carpeta del trabajador...', nomArch);
-      const archivo = await subirPdf(doc, carpeta, nomArch);
+      mostrarEstado('loading', '📁 Carpeta de la obra...', obra.codigo + ' dentro de ' + rut + ' - ' + nombre);
+      const carpetaDestino = await carpetaObra(rut, carpeta, obra);
+      mostrarEstado('loading', '☁️ Subiendo PDF...', rut + ' - ' + nombre + ' / ' + obra.codigo + ' / ' + nomArch);
+      const archivo = await subirPdf(doc, carpetaDestino, nomArch);
       const link = 'https://drive.google.com/file/d/' + archivo.id;
       mostrarEstado('loading', '📝 Guardando el registro...', items.detalle.length + ' elemento(s)');
       const filas = items.detalle.map(d => {
