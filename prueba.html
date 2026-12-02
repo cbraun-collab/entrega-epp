@@ -172,6 +172,11 @@
     }
 
     .add-item-row { display: flex; gap: 8px; margin-top: 10px; }
+    .otro-linea { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+    .otro-linea .otro-nombre { flex: 1; border: none; border-bottom: 1.5px solid var(--borde); background: transparent; padding: 7px 4px; font-size: 13px; }
+    .otro-linea .otro-nombre:focus { outline: none; border-bottom-color: var(--naranja); }
+    .otro-linea .otro-cant { width: 54px; padding: 5px; border: 1.5px solid var(--borde); border-radius: 6px; text-align: center; font-size: 13px; }
+    .otro-linea button { background: none; border: none; color: var(--texto-sec); font-size: 15px; cursor: pointer; }
     .add-item-row input {
       flex: 1;
       padding: 10px 12px;
@@ -465,10 +470,13 @@
       <div class="card">
         <div class="card-title" data-icon="👕">Ropa corporativa</div>
         <div class="item-grid" id="grid-ropa"></div>
-        <div class="add-item-row">
-          <input type="text" id="nuevo-item" placeholder="Agregar elemento no listado...">
-          <button class="btn-add-item" onclick="agregarItemCatalogo()">+ Agregar</button>
-        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" data-icon="➕">Otros (EPP menos común)</div>
+        <div style="font-size:12px;color:var(--texto-sec);margin-bottom:6px;">Escriba el elemento en una línea y, si es más de uno, la cantidad.</div>
+        <div id="otros-lineas"></div>
+        <button class="btn-secondary" style="margin-top:4px;padding:8px;" onclick="agregarLineaOtro()">+ Otra línea</button>
       </div>
 
       <div style="display: flex; gap: 10px;">
@@ -620,6 +628,7 @@
 
     generarGridEpp();
     generarGridRopa();
+    reiniciarOtros();
     cargarDesdeStorage();
 
     window.addEventListener('offline', () => document.body.classList.add('offline'));
@@ -668,7 +677,7 @@
 
   function validarPaso1() {
     const items = getItemsSeleccionados();
-    if (items.epp.length === 0 && items.ropa.length === 0) {
+    if (items.detalle.length === 0) {
       toast('Marque al menos un elemento entregado', 'error');
       return;
     }
@@ -683,8 +692,17 @@
   // ═══════════════════════════════════════════════════════
   //  CATÁLOGO / GRID DE ELEMENTOS
   // ═══════════════════════════════════════════════════════
-  function getCatalogoExtra() {
-    try { return JSON.parse(localStorage.getItem(CATALOGO_KEY)) || []; } catch(e) { return []; }
+  function getCatalogoExtra() { return []; }  // prueba: lo poco común va en «Otros», no en el catálogo del navegador
+  function agregarLineaOtro(nombre, cant) {
+    const d = document.createElement('div'); d.className = 'otro-linea';
+    d.innerHTML = '<input type="text" class="otro-nombre" placeholder="Otro elemento (ej: careta de soldar)" value="' + esc(nombre || '') + '">'
+      + '<input type="number" class="otro-cant" min="1" step="1" value="' + (cant || 1) + '" title="Cantidad">'
+      + '<button onclick="this.parentNode.remove()" title="Quitar línea">✕</button>';
+    document.getElementById('otros-lineas').appendChild(d);
+  }
+  function reiniciarOtros() { document.getElementById('otros-lineas').innerHTML = ''; agregarLineaOtro(); agregarLineaOtro(); }
+  function getOtros() {
+    return Array.from(document.querySelectorAll('.otro-linea')).map(l => ({ nombre: l.querySelector('.otro-nombre').value.trim(), cantidad: Math.max(1, Math.round(Number(l.querySelector('.otro-cant').value) || 1)) })).filter(o => o.nombre);
   }
   function guardarCatalogoExtra(arr) {
     try { localStorage.setItem(CATALOGO_KEY, JSON.stringify(arr)); } catch(e) {}
@@ -750,7 +768,9 @@
       const q = Math.max(1, Math.round(Number(el.querySelector('.item-cant') ? el.querySelector('.item-cant').value : 1) || 1));
       cant[el.dataset.nombre] = q; detalle.push({ nombre: el.dataset.nombre, cantidad: q });
     });
-    return { epp, ropa, cant, detalle };
+    const otros = getOtros();
+    otros.forEach(o => { cant[o.nombre] = (cant[o.nombre] || 0) + o.cantidad; detalle.push({ nombre: o.nombre, cantidad: o.cantidad, otro: true }); });
+    return { epp, ropa, cant, detalle, otros };
   }
 
   // ═══════════════════════════════════════════════════════
@@ -976,12 +996,35 @@
     doc.setFontSize(7.5);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(...AZUL);
-    doc.text('ROPA CORPORATIVA Y OTROS', ML + 2, y + 4.2);
+    doc.text('ROPA CORPORATIVA', ML + 2, y + 4.2);
     y += 7;
 
     const extraCat = getCatalogoExtra();
     const ropaTotalCatalogo = listaRopa().concat(extraCat);
     y = dibujarGridItems(doc, ropaTotalCatalogo, items.ropa, ML, y, W, AZUL, BORDE, TEXTO);
+
+    // ── OTROS (líneas: lo escrito en la app, o en blanco) ──
+    y += 3;
+    if (y > PH - 90) { doc.addPage(); y = 15; }
+    doc.setFillColor(251, 195, 174);
+    doc.rect(ML, y, W, 6, 'F');
+    doc.setFontSize(7.5);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(...AZUL);
+    doc.text('OTROS', ML + 2, y + 4.2);
+    y += 7;
+    const otrosPdf = items.otros || [];
+    for (let k = 0; k < Math.max(2, otrosPdf.length); k++) {
+      const o = otrosPdf[k];
+      doc.setDrawColor(...BORDE);
+      doc.setLineWidth(0.15);
+      doc.rect(ML, y, W, 6, 'S');
+      doc.setFontSize(7);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(...TEXTO);
+      if (o) doc.text(trunc(o.nombre, W - 25, 7) + (o.cantidad > 1 ? '   x' + o.cantidad : ''), ML + 2, y + 4.2);
+      y += 6;
+    }
 
     // ── FIRMA / RECIBÍ CONFORME ──
     y += 4;
@@ -1064,10 +1107,10 @@
       if (checked) {
         doc.setFillColor(207, 69, 32);
         doc.rect(rx + 1.5, ry + 1.5, 3, 3, 'F');
-        doc.setFontSize(5);
-        doc.setTextColor(255, 255, 255);
-        doc.setFont('helvetica', 'bold');
-        doc.text('✓', rx + 2, ry + 4);
+        doc.setDrawColor(255, 255, 255);
+        doc.setLineWidth(0.45);
+        doc.line(rx + 2.0, ry + 3.0, rx + 2.8, ry + 3.9);
+        doc.line(rx + 2.8, ry + 3.9, rx + 4.1, ry + 2.1);
       } else {
         doc.setDrawColor(...BORDE);
         doc.setLineWidth(0.3);
@@ -1341,7 +1384,7 @@
   // ── Elementos: catálogo de la planilla, cantidad y pistas de recambio ──
   function listaEpp() { return catalogo.length ? catalogo.filter(c => c.tipo !== 'Ropa').map(c => c.elemento) : EPP_ITEMS; }
   function listaRopa() { return catalogo.length ? catalogo.filter(c => c.tipo === 'Ropa').map(c => c.elemento) : ROPA_ITEMS_BASE; }
-  function infoCat(n) { return catalogo.find(c => c.elemento === n) || { elemento: n, tipo: 'Ropa', cod: '', vida: 0, talla: '' }; }
+  function infoCat(n) { return catalogo.find(c => c.elemento === n) || { elemento: n, tipo: 'Otro', cod: '', vida: 0, talla: '' }; }
   function ultimaEntrega(rut, elemento) {
     return entregas.filter(e => e.rut === rut && e.elemento === elemento).sort((a, b) => a.fecha < b.fecha ? 1 : -1)[0] || null;
   }
@@ -1543,6 +1586,7 @@
       document.getElementById('obra-nombre').textContent = ''; document.getElementById('trab-info').textContent = '';
       actualizarPistas();
       limpiarFirma();
+      reiniciarOtros();
       document.getElementById('canvas-firma').dataset.init = '';
 
       const resCont = document.getElementById('resultado-container');
