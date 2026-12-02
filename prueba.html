@@ -416,8 +416,7 @@
           </div>
           <div class="field">
             <label>Código de obra *</label>
-            <input type="text" id="obra-cod" list="lista-obras" placeholder="Código o parte del nombre" autocomplete="off" oninput="elegirObra()">
-            <datalist id="lista-obras"></datalist>
+            <select id="obra-cod" onchange="elegirObra()"><option value="">— Elige la obra habilitada —</option></select>
           </div>
         </div>
         <div id="obra-nombre" style="font-size:12px;color:var(--texto-sec);margin:-4px 0 6px;text-align:right;"></div>
@@ -1350,7 +1349,8 @@
     window[cb] = (r) => {
       delete window[cb]; const el = document.getElementById(cb); if (el) el.remove();
       obrasVigentes = ((r && r.data) || []).concat([SIN_OBRA]);
-      document.getElementById('lista-obras').innerHTML = obrasVigentes.map(o => '<option value="' + esc(o.codigo) + '">' + esc(o.codigo) + ' · ' + esc(o.nombre) + '</option>').join('');
+      const selO = document.getElementById('obra-cod'), prevO = selO.value;
+      selO.innerHTML = '<option value="">— Elige la obra habilitada —</option>' + obrasVigentes.map(o => '<option value="' + esc(o.codigo) + '">' + esc(o.codigo) + ' · ' + esc(o.nombre) + '</option>').join(''); selO.value = prevO;
       elegirObra();
     };
     const sc = document.createElement('script'); sc.id = cb;
