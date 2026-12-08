@@ -358,10 +358,10 @@
   <div id="offline-badge">📵 Sin conexión — el PDF se guardará localmente para respaldar luego</div>
 
   <header class="app-header">
-    <img class="logo-header-img" id="logo-header-img" alt="SENERCOM">
+    <img class="logo-header-img" id="logo-header-img" src="logo.png" alt="SENERCOM" style="width:auto">
     <div style="flex:1">
       <div class="header-title">Entrega EPP</div>
-      <div class="header-sub">PWA-SSO-003 · SENERCOM Limitada</div>
+      <div class="header-sub">PWA-SSO-003 REV 0 · 03-12-2026 · SENERCOM Limitada</div>
     </div>
     <div style="display:flex;gap:6px;">
       <button onclick="abrirInfoLegal()" title="Procedimiento de uso y protección de datos" style="background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);color:white;border-radius:7px;padding:6px 10px;font-size:12px;cursor:pointer;">ℹ️</button>
@@ -621,7 +621,7 @@
   //  INICIALIZACIÓN
   // ═══════════════════════════════════════════════════════
   document.addEventListener('DOMContentLoaded', () => {
-    document.getElementById('logo-header-img').src = LOGO_B64;
+    // encabezado: logo.png unificado (08-12-2026); LOGO_B64 se mantiene para el PDF
     const hoy = new Date();
     document.getElementById('fecha').value = hoy.toISOString().split('T')[0];
 
