@@ -1449,30 +1449,33 @@
     if (!res.ok) throw new Error('Error ' + res.status + ' al subir el PDF: ' + (await res.text()).slice(0, 200));
     return res.json();
   }
+  // Salida de bodega (14-12-2026): Control Compras (dueño de MOVIMIENTOS_BODEGA) anota un EGR «EPP-…» por elemento
+  // con código de Inventario. Ya no se resta en «Stock Nuevo» (es el dato de los conteos). Queda además en HISTORIAL.
+  function llamarCompras(action, payload) {
+    return new Promise((resolve, reject) => {
+      const cb = 'cbC' + Date.now() + Math.floor(Math.random() * 1000);
+      const sc = document.createElement('script'); sc.id = cb;
+      const t = setTimeout(() => { delete window[cb]; sc.remove(); reject(new Error('Control Compras no respondió')); }, 60000);
+      window[cb] = r => { clearTimeout(t); delete window[cb]; sc.remove(); resolve(r); };
+      sc.src = EPP_CFG.COMPRAS_URL + '?action=' + action + '&payload=' + encodeURIComponent(JSON.stringify(Object.assign({}, payload, { token: accessToken || '' }))) + '&callback=' + cb;
+      sc.onerror = () => { clearTimeout(t); delete window[cb]; reject(new Error('No se pudo conectar con Control Compras')); };
+      document.body.appendChild(sc);
+    });
+  }
   async function descontarStock(detalle, id, obra, rut, nombre) {
-    const avisos = [];
     const conCod = detalle.map(d => ({ d: d, c: infoCat(d.nombre) })).filter(x => x.c.cod);
-    if (!conCod.length) return avisos;
-    const I = EPP_CFG.INVENTARIO_ID;
-    const inv = await leer(I, 'INVENTARIO!A2:I3000', true);   // se lee justo antes de escribir (otras personas pueden haber movido stock)
+    if (!conCod.length) return [];
+    const r = await llamarCompras('registrarSalidaEPP', { idEntrega: id, obraCodigo: obra.codigo, rut: rut, nombre: nombre,
+      items: conCod.map(x => ({ codigo: x.c.cod, cantidad: x.d.cantidad, nombre: x.d.nombre })) });
+    if (!r || r.ok === false) throw new Error(String((r && r.error) || 'sin respuesta').replace(/^ACCESO:\s*/, ''));
+    const avisos = (r.avisos || []).slice();
+    if (r.yaRegistrado) return avisos;
     const ahora = new Date();
     const fechaStr = ahora.toLocaleDateString('es-CL') + ' ' + ahora.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
-    const upd = [], hist = [];
-    conCod.forEach(x => {
-      const i = inv.findIndex(r => String(r[0] || '').trim().toUpperCase() === x.c.cod);
-      if (i < 0) { avisos.push(x.c.cod + ' (' + x.d.nombre + ') no está en Inventario: no se descontó.'); return; }
-      const r = inv[i];
-      const stock = (r[8] !== undefined && r[8] !== '') ? Number(r[8]) : Number(r[7] || 0);
-      const nuevo = stock - x.d.cantidad;
-      if (nuevo < 0) avisos.push(x.c.cod + ' quedó con stock negativo (' + nuevo + '): revisar con Bodega.');
-      upd.push({ range: 'INVENTARIO!I' + (i + 2), values: [[nuevo]] });
-      hist.push([fechaStr, r[1] || x.d.nombre, 'SALIDA EPP', x.d.cantidad, x.c.cod, usuarioEmail, 'Obra ' + obra.codigo + ' · ' + rut + ' ' + nombre + ' · ' + id]);
-      inventarioMap[x.c.cod] = { fila: i + 2, nombre: r[1] || '', stock: nuevo };
-    });
-    if (upd.length) {
-      await gApi(SH + I + '/values:batchUpdate', { method: 'POST', body: JSON.stringify({ valueInputOption: 'RAW', data: upd }) });
-      await agregar(I, 'HISTORIAL', hist, 'USER_ENTERED');
-    }
+    const hist = conCod.filter(x => r.stock && r.stock[x.c.cod] !== undefined).map(x =>
+      [fechaStr, x.d.nombre, 'SALIDA EPP', x.d.cantidad, x.c.cod, usuarioEmail, 'Obra ' + obra.codigo + ' · ' + rut + ' ' + nombre + ' · ' + id]);
+    Object.keys(r.stock || {}).forEach(cod => { if (inventarioMap[cod]) inventarioMap[cod].stock = r.stock[cod]; });
+    if (hist.length) { try { await agregar(EPP_CFG.INVENTARIO_ID, 'HISTORIAL', hist, 'USER_ENTERED'); } catch (e) { /* el movimiento ya quedó en Compras */ } }
     return avisos;
   }
   async function registrarEntrega() {
