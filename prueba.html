@@ -1281,7 +1281,7 @@
     COMPRAS_URL: 'https://script.google.com/macros/s/AKfycby0wKlgzb6Lg93HfSMGD6eiaavq_VEwNLfWvauHTrOLj9RQZTBFnjATJO7vCEXh4Ea62Q/exec'
   };
   const SIN_OBRA = { codigo: 'SIN-OBRA', nombre: 'Oficina / bodega / sin obra asignada' };
-  let catalogo = [], trabajadores = [], entregas = [], obrasVigentes = [], inventarioMap = {}, carpetasObra = [];
+  let asistencia = [], catalogo = [], trabajadores = [], entregas = [], obrasVigentes = [], inventarioMap = {}, carpetasObra = [];
   let usuarioEmail = '', conectado = false, guardando = false, CANT_PDF = {}, ID_PDF = '';
 
   const normRut = s => { const t = String(s || '').replace(/[^0-9kK]/g, '').toUpperCase(); return t.length < 2 ? t : t.slice(0, -1) + '-' + t.slice(-1); };
@@ -1349,7 +1349,19 @@
     document.getElementById('lista-trabajadores').innerHTML = trabajadores.map(t => '<option value="' + esc(t.rut) + '">' + esc(t.nombre) + '</option>').join('');
     document.getElementById('btn-conectar').style.display = 'none';
     document.getElementById('conectar-estado').innerHTML = '✅ Conectado' + (usuarioEmail ? ' como <b>' + esc(usuarioEmail) + '</b>' : '') + ' · ' + trabajadores.length + ' trabajador(es) en el registro · ' + catalogo.length + ' elementos en el catálogo';
-    regenerarGrids(); elegirTrabajador(true); cargarObrasVigentes();
+    regenerarGrids(); elegirTrabajador(true); cargarObrasVigentes(); cargarAsistencia();
+  }
+  // Carlos, 17-12-2026: nombre y RUT se toman del Control de Asistencia Automático (PWA-RRH-005), solo lectura,
+  // a través de Control Compras. Se suman a la lista; el registro de la ficha sigue siendo TRABAJADORES.
+  async function cargarAsistencia() {
+    try {
+      const r = await llamarCompras('trabajadoresAsistencia', {});
+      if (!r || !r.ok) return;
+      asistencia = r.data.map(t => ({ rut: normRut(t.rut), nombre: t.nombre, cargo: t.cargo })).filter(t => t.rut);
+      const ya = new Set(trabajadores.map(t => t.rut));
+      document.getElementById('lista-trabajadores').innerHTML = trabajadores.map(t => '<option value="' + esc(t.rut) + '">' + esc(t.nombre) + '</option>').join('') +
+        asistencia.filter(t => !ya.has(t.rut)).map(t => '<option value="' + esc(t.rut) + '">' + esc(t.nombre) + ' (asistencia)</option>').join('');
+    } catch (e) { /* sin la lista se escribe a mano, como antes */ }
   }
 
   // ── Obras vigentes (por código; desde Control Compras, que lee el flujo FOR-COM-013) ──
@@ -1387,6 +1399,11 @@
       [['nombre', t.nombre], ['cargo', t.cargo], ['talla_ropa', t.tallaRopa], ['talla_calzado', t.tallaCalzado]].forEach(([id, v]) => { if (v) document.getElementById(id).value = v; });
       const n = entregas.filter(e => e.rut === t.rut).length;
       info.innerHTML = '👷 Trabajador del registro' + (t.ultima ? ' · última entrega ' + fmtF(t.ultima) : '') + ' · ' + n + ' elemento(s) entregados. <a href="#" onclick="irAPaso(4);return false;">Ver historial</a>';
+    } else if (asistencia.some(x => x.rut === rut)) {
+      const a = asistencia.find(x => x.rut === rut);
+      document.getElementById('rut').value = a.rut;
+      [['nombre', a.nombre], ['cargo', a.cargo]].forEach(([id, v]) => { if (v) document.getElementById(id).value = v; });
+      info.textContent = '👷 Datos del Control de Asistencia. Primera entrega en esta ficha: queda en el registro con esta entrega.';
     } else {
       info.textContent = (conectado && rut.length > 8) ? (rutValido(rut) ? 'Trabajador nuevo: queda en el registro con esta entrega.' : '⚠️ RUT no válido (revisa el dígito verificador).') : '';
     }
