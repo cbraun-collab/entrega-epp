@@ -525,7 +525,7 @@
 
         <div class="card">
           <div class="card-title" data-icon="☁️">Subir a Google Drive</div>
-          <div class="info-box">Al guardar: (1) el PDF firmado va a Drive, a la carpeta del trabajador «RUT - Nombre» y dentro de ella a la carpeta de la obra «CÓDIGO - Obra» (se crean solas); (2) cada elemento queda en el registro con su obra, cantidad y fecha de recambio; (3) los elementos con código de bodega se descuentan del Inventario.</div>
+          <div class="info-box">Al guardar: (1) el PDF firmado va a Drive, a la carpeta del trabajador «RUT - Nombre» y dentro de ella a la carpeta de la obra «CÓDIGO - Obra» (se crean solas); (2) cada elemento queda en el registro con su obra, cantidad y fecha de recambio; (3) no se descuenta stock aquí: la salida de bodega la registra bodega en Control Compras → Consumo Interno.</div>
 
           <input type="hidden" id="drive-folder-id" value="1JXBoU5sgZJFF64QA2dj-K-m3QBILeM4Y"><!-- PRUEBAS -->
 
@@ -580,13 +580,13 @@
         <li style="margin-bottom:4px;"><strong>Conectar</strong> con la cuenta SENERCOM. <strong>Trabajador:</strong> RUT (si ya está en el registro se completan sus datos), código de obra, fecha, tallas y observaciones.</li>
         <li style="margin-bottom:4px;"><strong>Elementos:</strong> marque lo entregado y la cantidad; se ve la última entrega de cada uno y el stock de bodega.</li>
         <li style="margin-bottom:4px;"><strong>Firma:</strong> el trabajador firma declarando recepción conforme (Art. 68, Ley N° 16.744).</li>
-        <li style="margin-bottom:4px;"><strong>Guardar:</strong> "Registrar entrega" (PDF a la carpeta del trabajador, registro y descuento de bodega) o "Solo guardar PDF local" sin conexión. <strong>Historial:</strong> por trabajador, por obra y recambios.</li>
+        <li style="margin-bottom:4px;"><strong>Guardar:</strong> "Registrar entrega" (PDF a la carpeta del trabajador y registro por RUT; el stock lo descuenta bodega en Control Compras) o "Solo guardar PDF local" sin conexión. <strong>Historial:</strong> por trabajador, por obra y recambios.</li>
       </ol>
       <h3 style="font-size:12.5px;color:#003B49;text-transform:uppercase;letter-spacing:0.4px;margin:14px 0 6px;">💾 Dónde queda la información</h3>
       <ul style="padding-left:18px;font-size:13px;line-height:1.55;color:#1a2426;">
         <li style="margin-bottom:4px;"><strong>Registro digital:</strong> cada elemento entregado queda en una planilla de Google de SENERCOM (registro de entregas de EPP), con el trabajador, la obra, la cantidad y la fecha de recambio. Este registro reemplaza al formulario en papel.</li>
         <li style="margin-bottom:4px;"><strong>PDF firmado:</strong> se guarda en Google Drive de SENERCOM, en una carpeta por trabajador («RUT - Nombre»), y se descarga una copia al dispositivo.</li>
-        <li style="margin-bottom:4px;"><strong>Bodega:</strong> si el elemento sale de bodega, se descuenta del inventario con el código de obra (sin datos personales más allá del nombre y RUT en la glosa).</li>
+        <li style="margin-bottom:4px;"><strong>Bodega:</strong> el stock de EPP se descuenta solo cuando sale de bodega, en Control Compras → Consumo Interno → «Salida de EPP desde bodega», a nombre del trabajador. Esta ficha no descuenta stock.</li>
         <li style="margin-bottom:4px;"><strong>Sin conexión:</strong> el PDF queda solo en el dispositivo y la entrega no entra al registro; debe registrarse después.</li>
         <li style="margin-bottom:4px;"><strong>Borrador temporal:</strong> mientras completa el formulario, los datos se guardan en el navegador (localStorage) para no perder el avance, y se borran al finalizar o al iniciar otra entrega.</li>
       </ul>
