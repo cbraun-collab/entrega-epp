@@ -1462,7 +1462,11 @@
       document.body.appendChild(sc);
     });
   }
+  // Carlos, 17-12-2026: el stock de EPP se rebaja SOLO cuando sale de bodega (Control Compras → Consumo Interno),
+  // no desde esta ficha, para no duplicar salidas. La ficha queda como registro de entregas por RUT (ENTREGAS_EPP).
+  const FICHA_DESCUENTA_STOCK = false;
   async function descontarStock(detalle, id, obra, rut, nombre) {
+    if (!FICHA_DESCUENTA_STOCK) return [];
     const conCod = detalle.map(d => ({ d: d, c: infoCat(d.nombre) })).filter(x => x.c.cod);
     if (!conCod.length) return [];
     const r = await llamarCompras('registrarSalidaEPP', { idEntrega: id, obraCodigo: obra.codigo, rut: rut, nombre: nombre,
