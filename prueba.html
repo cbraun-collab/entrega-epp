@@ -1335,7 +1335,7 @@
     try { const u = await gApi('https://www.googleapis.com/oauth2/v3/userinfo'); usuarioEmail = u.email || ''; } catch (e) {}
     const [cat, trab, ent, inv, carp] = await Promise.all([
       leer(R, 'CATALOGO_EPP!A2:F300', true), leer(R, 'TRABAJADORES!A2:G3000'), leer(R, 'ENTREGAS_EPP!A2:S30000', true),
-      leer(EPP_CFG.INVENTARIO_ID, 'INVENTARIO!A2:I3000', true).catch(() => []),
+      leer(EPP_CFG.INVENTARIO_ID, 'INVENTARIO!A2:I', true).catch(() => []),
       leer(R, 'CARPETAS!A2:D5000').catch(() => [])
     ]);
     catalogo = cat.filter(r => r[0] && !/^NO/i.test(String(r[5] || 'SÍ')))
