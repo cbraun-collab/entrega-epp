@@ -1492,9 +1492,10 @@
     const avisos = (r.avisos || []).slice();
     if (r.yaRegistrado) return avisos;
     const ahora = new Date();
-    const fechaStr = ahora.toLocaleDateString('es-CL') + ' ' + ahora.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+    const fechaStr = hoyISO() + ' ' + ahora.toTimeString().slice(0, 5);
     const hist = conCod.filter(x => r.stock && r.stock[x.c.cod] !== undefined).map(x =>
-      [fechaStr, x.d.nombre, 'SALIDA EPP', x.d.cantidad, x.c.cod, usuarioEmail, 'Obra ' + obra.codigo + ' · ' + rut + ' ' + nombre + ' · ' + id]);
+      // mismo orden que los títulos de HISTORIAL (30-12-2026)
+      [fechaStr, x.c.cod, x.d.nombre, 'SALIDA EPP', Number(r.stock[x.c.cod]) + Number(x.d.cantidad), r.stock[x.c.cod], -x.d.cantidad, usuarioEmail, 'Obra ' + obra.codigo + ' · ' + rut + ' ' + nombre + ' · ' + id]);
     Object.keys(r.stock || {}).forEach(cod => { if (inventarioMap[cod]) inventarioMap[cod].stock = r.stock[cod]; });
     if (hist.length) { try { await agregar(EPP_CFG.INVENTARIO_ID, 'HISTORIAL', hist, 'USER_ENTERED'); } catch (e) { /* el movimiento ya quedó en Compras */ } }
     return avisos;
