@@ -633,7 +633,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     // encabezado: logo.png unificado (08-12-2026); LOGO_B64 se mantiene para el PDF
     const hoy = new Date();
-    document.getElementById('fecha').value = hoy.toISOString().split('T')[0];
+    document.getElementById('fecha').value = hoyISO();
 
     generarGridEpp();
     generarGridRopa();
@@ -835,12 +835,12 @@
       if (trazos > 2) guardarFirmaComoImagen();
     };
 
-    canvas.addEventListener('mousedown', start);
-    canvas.addEventListener('mousemove', draw);
-    canvas.addEventListener('mouseup', end);
-    canvas.addEventListener('touchstart', start, { passive: false });
-    canvas.addEventListener('touchmove', draw, { passive: false });
-    canvas.addEventListener('touchend', end);
+    canvas.onmousedown = start; // con «on…» no se repiten los avisos al empezar otra entrega
+    canvas.onmousemove = draw;
+    canvas.onmouseup = end;
+    canvas.ontouchstart = start;
+    canvas.ontouchmove = draw;
+    canvas.ontouchend = end;
   }
 
   function guardarFirmaComoImagen() {
@@ -1629,7 +1629,7 @@
       });
 
       const hoy = new Date();
-      document.getElementById('fecha').value = hoy.toISOString().split('T')[0];
+      document.getElementById('fecha').value = hoyISO();
 
       document.querySelectorAll('.item-tile').forEach(el => { el.classList.remove('checked'); const q = el.querySelector('.item-cant'); if (q) q.value = 1; });
       document.getElementById('obra-nombre').textContent = ''; document.getElementById('trab-info').textContent = '';
